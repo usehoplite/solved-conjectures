@@ -109,12 +109,64 @@ end RoosSeiringer.Certificate
 '''
 
 
+def check_sources(leaves):
+    outputs = {}
+    for block in range(8):
+        source = """module
+
+public import Conjectures.RoosSeiringer.CertificateEvaluator
+
+/- Generated exact evaluations; every comparison reduces in the Lean kernel. -/
+set_option maxRecDepth 65536
+set_option maxHeartbeats 0
+set_option exponentiation.threshold 1024
+
+@[expose] public section
+namespace RoosSeiringer.Certificate
+"""
+        for index in range(23 * block, 23 * (block + 1)):
+            a, b, lower, _, _, _ = leaves[index]
+            source += f"""
+theorem leaf_{index:03d}_evaluated :
+    (finiteInterval (({rational(a)} + {rational(b)}) / 2) 160).lo - 2^256 =
+      {lower} := by
+  decide +kernel
+"""
+        source += "\nend RoosSeiringer.Certificate\n"
+        outputs[OUT / f"CertificateChecks{block:02d}.lean"] = source
+    imports = "\n".join(
+        f"public import Conjectures.RoosSeiringer.CertificateChecks{block:02d}"
+        for block in range(8)
+    )
+    proofs = ",\n    ".join(f"leaf_{index:03d}_evaluated" for index in range(184))
+    outputs[OUT / "CertificateChecks.lean"] = f"""module
+
+public import Conjectures.RoosSeiringer.CertificateData
+{imports}
+
+set_option maxRecDepth 65536
+set_option maxHeartbeats 0
+
+@[expose] public section
+namespace RoosSeiringer.Certificate
+
+theorem cells_evaluated : ∀ c ∈ cells,
+    (finiteInterval c.midpoint 160).lo - 2^256 = c.lower := by
+  simp only [cells, List.forall_mem_cons, List.forall_mem_nil, and_true, Cell.midpoint]
+  exact ⟨{proofs}⟩
+
+end RoosSeiringer.Certificate
+"""
+    return outputs
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     leaves, digest = certificate()
     outputs = {OUT / "CertificateData.lean": data_source(leaves, digest)}
+    outputs.update(check_sources(leaves))
     for path, source in outputs.items():
         if args.check:
             assert path.read_text() == source, f"Stale generated file: {path.relative_to(ROOT)}"
