@@ -1,7 +1,11 @@
 module
 
 public import Mathlib.Basic.Real.Basic
-public import Mathlib.Tactic
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.Ring
+public import Mathlib.Tactic.NormNum
+public import Mathlib.Tactic.Positivity
+public import Mathlib.Tactic.SplitIfs
 
 set_option exponentiation.threshold 1024
 
