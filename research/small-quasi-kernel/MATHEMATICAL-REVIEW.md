@@ -212,3 +212,81 @@ half-coverage, universal mixed rooted reciprocity, and the full SQK conclusion
 are **not proved**. There is no resulting full Lean theorem. Further work must
 discharge a genuine missing universal obligation rather than reuse finite
 screens, an LP formulation, or the cited conditional transfer as its proof.
+
+## Bounded follow-up: equality padding and sparse spanning witnesses
+
+Reviewed 30 November 2026. **Support-only acceptance; SQK remains unproved.**
+The structural source is commit `40a57db7e17f0235abf75cd80479c7086e572538`
+on `hoplite/delphoi-f17c066a`, specifically `TIGHT-EQUALITY.md` and
+`tight_equality_probe.py`, with its imported `induction_probe.py` at that
+same revision. Root instructions are unchanged and no nested instructions
+apply. This follow-up does not reopen the Lean audit.
+
+### Equality padding and unequal tournament bundles
+
+The padding lemma is exact provided the attachment vertex belongs to a
+minimum quasi-kernel. That selected set still covers all new sinks, while
+restriction of any extended quasi-kernel to the old graph is complete.
+Removing the attachment vertex from the selected set and adding the sinks
+produces the stated independent-set witness, not necessarily a quasi-kernel.
+
+For a hypothetical counterexample with order $`n`$ and minimum $`g>n/2`$,
+minimum sizes add over the two anticomplete copies. Attaching
+$`t=4g-2n\ge2`$ sinks at a selected vertex yields order $`4g`$, minimum
+$`2g`$, and independence number at least $`2g-1+t>2g`$. Thus the universal
+tight-equality implication would imply full SQK, by contraposition.
+Doubling ensures strictness even for an original deficit of one. The argument
+allows disconnected graphs and does not establish a strongly connected
+version. Neither a converse nor an actual counterexample is supplied.
+
+For a regular tournament of order $`2r+1`$ with $`r\ge1`$, every vertex is
+a king. Every extended quasi-kernel selects exactly one core vertex and must
+select all leaves at its core in-neighbors; selecting exactly these suffices.
+Each leaf weight contributes to precisely $`r`$ of the $`2r+1`$ root costs.
+The resulting average gives the exact stated lower bound on slack,
+$`2r-1+W/(2r+1)>0`$, also when all weights vanish. Unequal multiplicities
+cannot give equality in this family. This is not an argument for arbitrary
+cores or a proof of the universal equality implication.
+
+The exact certificate was extracted from the named revision, together with
+its import, and run with assertions enabled under Python 3.12.3. It exited
+zero: **57 padding graph certificates, 240 hypothetical integer cases, and
+96 regular-tournament bundle certificates**. The arithmetic cases assert no
+realizing graphs. Historical searches mentioned in the note were not rerun
+or used to justify either universal deduction.
+
+### Parent-supplied spanning-repair argument
+
+This portion reviews the explicit construction and sparse-witness lemma
+supplied in the coordinator's follow-up brief, not an unavailable committed
+version of `SPANNING-REPAIR.md` or its script. Its acceptance requires the
+parameter range **integer $`m\ge1`$**. This condition was sent to the parent:
+at $`m=0`$, the claim that the original minimum is two would be false.
+
+The vertices are $`a,b,c,x_i,y_i`$ with arcs $`b\to c,c\to b,b\to a`$,
+$`a\to x_i,x_i\to y_i`$ for $`1\le i\le m`$. Each vertex has indegree
+one. The independent set $`\{a,c\}`$ reaches all vertices within two arcs.
+A quasi-kernel must select $`b`$ or $`c`$, since no outside vertex can reach
+that digon. Neither singleton reaches any $`y_i`$ within two arcs, proving
+minimum two when $`m\ge1`$.
+
+After adding $`c\to a`$, selecting either digon vertex excludes $`a`$ by
+independence. Reaching each $`y_i`$ then requires selecting $`x_i`$ or
+$`y_i`$: neither selected digon vertex can reach it within two steps, and
+there are no other incoming routes. These disjoint requirements force at
+least $`m+1`$ vertices. The independent set consisting of $`b`$ and every
+$`x_i`$ attains that bound. The order is $`2m+3`$, so this is not an SQK
+counterexample; it refutes size-preserving repair after adding an arc.
+
+The sparse-witness lemma is valid for a source-free digraph and an already
+complete quasi-kernel $`Q`$. Independence makes $`Q`$ disjoint from its open
+out-neighborhood. For each vertex there, retain one incoming arc from $`Q`$;
+for each vertex outside the closed neighborhood, retain the final arc of a
+two-step witness from $`Q`$. Its intermediate vertex is in the open
+out-neighborhood and already has its retained first arc. For each member of
+$`Q`$, retain any incoming arc, available by source-freeness. These disjoint
+classes prescribe exactly one incoming arc per vertex. Deleting all other
+arcs preserves independence and the chosen two-step witnesses. The empty
+graph satisfies the statement vacuously. This constructs a sparse subgraph
+from a **known** quasi-kernel; it does not preserve a quasi-kernel in the
+reverse direction when omitted arcs are restored.
