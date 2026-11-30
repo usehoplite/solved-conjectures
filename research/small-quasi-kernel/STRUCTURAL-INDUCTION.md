@@ -329,3 +329,155 @@ seeds in the 21-vertex Paley pendant graph; and the three possible residual
 core roots for every core-containing seed there. The 49-vertex checks use
 specified witnesses, not exhaustive enumeration. All-parameter assertions
 rest on the written arguments, not extrapolation from these computations.
+
+## Second bounded iteration: tight frontier and the single-sink obstruction
+
+This iteration focuses only on the tight-frontier statement above. It does
+not restart the failed cleanup or reciprocal-selection routes. The following
+reductions identify exactly what a proof or counterexample would establish.
+No full proof or counterexample is obtained.
+
+### A prescribed vertex can always be covered, without a size bound
+
+For any vertex $`p`$ of any finite loopless digraph $`H`$, a quasi-kernel
+$`K`$ with $`p\in N_H^+[K]`$ exists. Apply the corrected lifting construction
+with $`I=\{p\}`$ to any quasi-kernel of $`H-N_H^+[p]`$. Either $`p`$ is
+retained or a selected residual vertex points to it. Existence of the
+residual quasi-kernel is the ordinary Chvátal–Lovász theorem; no half-size
+bound or source-free hypothesis is needed for this existence argument.
+
+Consequently the following integer is finite:
+
+```math
+\rho_p(H)=\min\{|K|:K\text{ is a quasi-kernel of }H,
+                         \ p\in N_H^+[K]\}.
+```
+
+Write $`\gamma(H)`$ for the unrestricted minimum quasi-kernel size. The
+missing assertion for a tight graph is exactly $`\rho_p(H)=\gamma(H)`$,
+not the existence of a quasi-kernel covering $`p`$.
+
+### Exact one-sink extension identity
+
+Let $`H_p`$ be obtained from $`H`$ by adjoining one new sink $`x`$ and
+exactly one new arc $`p\to x`$. Then
+
+```math
+\gamma(H_p)=\min\{\rho_p(H),\gamma(H)+1\}.
+```
+
+**Proof.** Every quasi-kernel of $`H_p`$ restricts to a quasi-kernel of
+$`H`$, since a sink cannot help reach any core vertex and a path between
+core vertices cannot pass through it. If it contains $`x`$, its size is at
+least $`\gamma(H)+1`$. If it omits $`x`$, reaching $`x`$ in at most two
+steps means precisely that its core part covers $`p`$ in at most one
+step, so its size is at least $`\rho_p(H)`$.
+
+For the reverse inequality, a quasi-kernel attaining $`\rho_p(H)`$ already
+covers $`x`$. Take also a minimum quasi-kernel $`K`$ of $`H`$. If it covers
+$`p`$ in at most one step, it needs no extension. Otherwise $`p\notin K`$,
+so $`K\cup\{x\}`$ is independent and is a quasi-kernel of $`H_p`$ of size
+$`\gamma(H)+1`$. These two constructions prove the identity.
+
+Thus for a source-free graph $`H`$ of order $`2m`$ with
+$`\gamma(H)=m`$, **failure of tight frontier at even one vertex produces
+a counterexample to the full Small Quasi-kernel conjecture**: $`H_p`$ is
+source-free, has order $`2m+1`$, and has minimum quasi-kernel size $`m+1`$.
+Conversely, any half-size quasi-kernel in this one-sink extension proves
+tight frontier at $`p`$: it cannot contain $`x`$, and its core part must be
+a minimum quasi-kernel covering $`p`$.
+
+This shows why an exact family obstruction to tight frontier is not merely
+another refutation of an overly strong auxiliary proposal. It would settle
+the original conjecture negatively. Invoking the Small Quasi-kernel
+conjecture on $`H_p`$ to prove tight frontier would be circular here.
+
+### Exact minimal-counterexample relation
+
+If the full conjecture has a vertex-minimal counterexample $`D`$ with a
+sink $`x`$, then $`D`$ has odd order $`2m+1`$, by the even-order sink
+reduction. Its source-free core $`H=D-x`$ has order $`2m`$ and
+$`\gamma(H)\le m`$ by minimality. If $`\gamma(H)\le m-1`$, the ordinary
+sink lift gives at most $`m`$ vertices in $`D`$, a contradiction. Therefore
+$`\gamma(H)=m`$.
+
+Let $`P=N_D^-(x)`$, which is nonempty. Every minimum quasi-kernel $`K`$ of
+$`H`$ must satisfy $`N_H^+[K]\cap P=\varnothing`$: otherwise the same set
+would be a quasi-kernel of $`D`$ of size $`m`$. In particular, **each**
+$`p\in P`$ violates tight frontier in $`H`$. This supplies a precise
+contrapositive of the proposed sink-elimination application.
+
+A proof of tight frontier would eliminate sink-containing vertex-minimal
+counterexamples. It would not by itself eliminate sinkless counterexamples,
+nor prove that every graph with sinks satisfies the conjecture without
+assuming its smaller source-free core satisfies the bound.
+
+### Equality information that does close one case
+
+The prescribed-vertex construction immediately proves tight frontier for
+any tight $`H`$ whose independence number equals its minimum quasi-kernel
+size. Indeed every constructed quasi-kernel is independent, so
+
+```math
+\gamma(H)\le\rho_p(H)\le\alpha(H)=\gamma(H).
+```
+
+In the target setting it is enough that $`\alpha(H)\le |V(H)|/2`$, since
+tightness already gives the reverse inequality. This is a consequence of
+ordinary quasi-kernel existence and the independence bound, not a new
+resolution of a named subclass. Any tight-frontier counterexample must
+have $`\alpha(H)>|V(H)|/2`$. The equality $`\gamma(H)=|V(H)|/2`$ alone
+does not supply that independence bound, and no argument establishing it
+for all tight graphs is claimed.
+
+### What a local exchange would still have to prove
+
+Suppose $`p`$ is absent from the closed out-neighborhood of every minimum
+quasi-kernel, and fix such a quasi-kernel $`Q`$. Since $`Q`$ reaches $`p`$
+in two steps, there are vertices $`q\in Q`$ and $`u`$ with
+$`q\to u\to p`$. In particular $`u\notin Q`$. Let $`A_u`$ be all vertices
+of $`Q`$ adjacent to $`u`$ in either direction, and put
+
+```math
+R_u=(Q\setminus A_u)\cup\{u\}.
+```
+
+This set is independent, $`A_u`$ is nonempty, and
+$`|R_u|=|Q|-|A_u|+1\le|Q|`$. It directly covers $`p`$. Therefore it must
+fail two-step coverage somewhere; otherwise it would contradict the choice
+of $`p`$ (or the minimal size of $`Q`$). In exact terms,
+
+```math
+W_u=V(H)\setminus N_H^{\le2}[R_u]\ne\varnothing,
+\qquad
+W_u\subseteq N_H^{\le2}[A_u]
+             \setminus N_H^{\le2}[Q\setminus A_u].
+```
+
+The inclusion follows because $`Q`$ covers every vertex, while no vertex
+of $`W_u`$ is reached from a retained vertex. Thus every direct exchange
+loses a vertex that depended on the removed portion of $`Q`$. Equality of
+$`2|Q|`$ and the total vertex count does not make these witnesses distinct
+for different $`u`$, does not bound $`|W_u|`$ by $`|A_u|-1`$, and does not
+show that the witnesses can be repaired while preserving independence.
+No Hall matching or disjoint-witness property is assumed.
+
+The remaining concrete exchange obligation is to find a predecessor $`u`$
+of $`p`$, or a coordinated set of replacements, whose lost two-step
+coverage can be restored with no net increase in $`|Q|`$. The exact
+single-sink identity explains why that obligation is substantial: solving
+it on all tight source-free graphs removes a genuine possible source of
+counterexamples to the original conjecture.
+
+### Reproduction for this iteration
+
+The earlier diagnostic output and coverage scope remain unchanged. A new
+explicit `--tight-frontier` mode checks the single-sink identity, the
+prescribed-vertex existence construction, and the stated exchange
+obstruction on all loopless digraphs through four vertices. This is a
+finite cross-check of the proofs above, not evidence extrapolated into the
+unproved tight-frontier conclusion:
+
+```sh
+python3 research/small-quasi-kernel/induction_probe.py --tight-frontier
+```
