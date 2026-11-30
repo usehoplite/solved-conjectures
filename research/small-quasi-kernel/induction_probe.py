@@ -272,6 +272,49 @@ def check_paley_obstruction():
           "explicit global quasi-kernels have size 19.")
 
 
+def check_tight_frontier_identities():
+    graphs = extensions = exchanges = 0
+    for n in range(1, 5):
+        row_choices = [tuple(subsets(((1 << n) - 1) ^ (1 << v)))
+                       for v in range(n)]
+        for rows in product(*row_choices):
+            graph = Digraph(rows)
+            kernels = list(graph.quasi_kernels(graph.full))
+            minimum = min(q.bit_count() for q in kernels)
+            minimum_kernels = [q for q in kernels if q.bit_count() == minimum]
+            graphs += 1
+            for p in range(n):
+                prescribed = [q for q in kernels
+                              if (q | graph.neighbours(q)) & (1 << p)]
+                assert prescribed
+                rho = min(q.bit_count() for q in prescribed)
+                weights = tuple(int(v == p) for v in range(n))
+                extended, _ = attach_leaves(graph, weights)
+                actual = min(q.bit_count() for q in extended.quasi_kernels(extended.full))
+                assert actual == min(rho, minimum + 1)
+                extensions += 1
+                if rho == minimum:
+                    continue
+                for q in minimum_kernels:
+                    for u in bits(graph.neighbours(q)):
+                        if not graph.out[u] & (1 << p):
+                            continue
+                        adjacent = q & graph.out[u]
+                        adjacent |= sum(1 << v for v in bits(q) if graph.out[v] & (1 << u))
+                        replacement = (q & ~adjacent) | (1 << u)
+                        assert adjacent and graph.independent(replacement)
+                        assert replacement.bit_count() <= minimum
+                        missing = graph.full & ~graph.reach_two(replacement, graph.full)
+                        assert missing
+                        private = (graph.reach_two(adjacent, graph.full)
+                                   & ~graph.reach_two(q & ~adjacent, graph.full))
+                        assert not missing & ~private
+                        exchanges += 1
+    print(f"Single-sink identity: {graphs} digraphs, {extensions} prescribed vertices; "
+          f"{exchanges} obstructed minimum-set exchanges checked.")
+    print("Tight-frontier itself remains unproved; these checks validate only the stated identities.")
+
+
 def main():
     check_small_graphs()
     check_cycles_and_sccs()
@@ -280,4 +323,12 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--tight-frontier", action="store_true")
+    args = parser.parse_args()
+    if args.tight_frontier:
+        check_tight_frontier_identities()
+    else:
+        main()
