@@ -1,4 +1,5 @@
 import Conjectures.SmallQuasiKernel.TerminalSafeBatch
+import Conjectures.SmallQuasiKernel.SplitTournament
 
 /-! Oriented-core restoration for terminal row-comparable digraphs. -/
 namespace SmallQuasiKernel.TerminalComparable
@@ -133,5 +134,48 @@ theorem quasiKernel_lift {D H : Digraph V} {Q : Set V}
     · exact ⟨q, hmem, Or.inl he⟩
     · exact ⟨q, hmem, Or.inr (Or.inl (hsub q v he))⟩
     · exact ⟨q, hmem, Or.inr (Or.inr ⟨x, hsub q x hqx, hsub x v hxv⟩)⟩
+
+theorem coreSplit_loopless (hl : Loopless G) : Loopless (coreSplit G M) :=
+  fun v h => hl v h.1
+
+theorem coreSplit_total (hp : ComparableRows G) (hc : Core G M) :
+    ∀ x ∈ M, ∀ y ∈ M, x ≠ y →
+      (coreSplit G M).Adj x y ∨ (coreSplit G M).Adj y x := by
+  intro x hx y hy hne
+  rcases core_semicomplete hp hc hx hy hne with h | h
+  · exact Or.inl ⟨h, hx⟩
+  · exact Or.inr ⟨h, hy⟩
+
+theorem coreKing_lift (hk : CoreKing (coreSplit G M) M r) : CoreKing G M r := by
+  intro m hm
+  rcases hk m hm with h | h | ⟨x, hx, hrx, hxm⟩
+  · exact Or.inl h
+  · exact Or.inr (Or.inl h.1)
+  · exact Or.inr (Or.inr ⟨x, hx, hrx.1, hxm.1⟩)
+
+theorem orientedCore_hasSmallQuasiKernel [Finite V] [Nonempty V]
+    (hl : Loopless G) (hs : SourceFree G) (hp : ComparableRows G)
+    (hc : Core G M)
+    (ho : ∀ a ∈ M, ∀ b ∈ M, ¬(G.Adj a b ∧ G.Adj b a)) :
+    HasSmallQuasiKernel G := by
+  obtain ⟨r, hr, hk, hb⟩ := SplitTournament.canonical (coreSplit G M) M
+    (coreSplit_loopless hl) (coreSplit_sourceFree hs hc)
+    (fun _ _ h => h.2) (coreSplit_total hp hc)
+  exact canonical_small_of_budget hl hp hc ho hr (coreKing_lift hk) hb
+
+/-- The half-size theorem for terminal row-comparable graphs, not general SQK. -/
+theorem hasSmallQuasiKernel [Finite V] (D : Digraph V)
+    (hl : Loopless D) (hs : SourceFree D) (hp : ComparableRows D) :
+    HasSmallQuasiKernel D := by
+  cases isEmpty_or_nonempty V with
+  | inl h => exact hasSmallQuasiKernel_of_isEmpty D
+  | inr h =>
+    obtain ⟨H, M, had, hc, ho | ⟨b, hb, hsize⟩⟩ :=
+      exists_terminal_core D hl hs hp
+    · have hH : Loopless H := fun v hv => hl v (had.1 v v hv)
+      obtain ⟨Q, hQ, hsize⟩ :=
+        orientedCore_hasSmallQuasiKernel hH had.2.2.1 had.2.2.2 hc ho
+      exact ⟨Q, quasiKernel_lift had.1 had.2.1 hQ, hsize⟩
+    · exact ⟨{b}, hb, hsize⟩
 
 end SmallQuasiKernel.TerminalComparable
