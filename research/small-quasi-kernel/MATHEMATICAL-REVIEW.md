@@ -290,3 +290,84 @@ arcs preserves independence and the chosen two-step witnesses. The empty
 graph satisfies the statement vacuously. This constructs a sparse subgraph
 from a **known** quasi-kernel; it does not preserve a quasi-kernel in the
 reverse direction when omitted arcs are restored.
+
+## Mixed-rooted follow-up: exact dual and bridge certificates
+
+Reviewed 30 November 2026 at weighted commit
+`5cedc6d1afa956fe7e98380ffb1438e745b5f7a6` on
+`hoplite/syrakousai-570686e5`: `MIXED-ROOTED.md`,
+`mixed_rooted_probe.py`, and the imported `weighted_probe.py` at that revision.
+**Accepted as support only; no universal mixed-rooted theorem or SQK proof.**
+The root instructions are unchanged. No mathematical defect was found.
+
+The separation sign is correct. Separate the compact convex achievable
+pair-sum image from the closed orthant above the all-one vector. A finite
+lower support value on that orthant requires nonnegative coefficients, and
+strict separation gives maximum achievable weighted sum less than the sum
+of pair weights. Maximization separates by root into the stated root maxima.
+Conversely, feasible root measures satisfy every nonnegative weighted sum.
+Finite rational data and the strict gap permit a rational witness and then
+integer scaling; the normalized gap LP has the stated signs.
+
+The exact simplex checker starts from feasible nonnegative slack variables,
+uses rational pivots and Bland's rule, and verifies matching primal/dual
+objectives and inequalities. The normalization-row dual multiplier equals
+the objective, so is zero at a zero optimum. The negative root-variable
+columns then bound each root's constraint-multiplier mass by one; the pair
+columns give pair coverage at least one. Adding missing mass to any available
+rooted coverage mask preserves these inequalities. The implementation checks
+nonnegativity, normalization, root support and every pair directly. Discarding
+coverage-dominated masks is safe because replacement enlarges coverage and
+preserves root membership. The masks come from complete quasi-kernels, not
+arbitrary independent sets. Thus these rational certificates are not merely
+floating-point feasibility reports.
+
+The primary PDF of [Ai–Liu–Peng, EJC 32(2), P2.53](https://www.combinatorics.org/ojs/index.php/eljc/article/download/v32i2p53/pdf/)
+was downloaded and text-extracted for the source check. Its Lemma 14 states
+that a designated kernel-perfect set is contained in the closed incoming
+neighborhood of a global inward quasi-kernel. Apply it to the arc-reversed
+graph to obtain the outward statement used here. Every loopless graph on at
+most two vertices, including a digon, is kernel-perfect in either convention.
+Hence pair co-coverage is available without assuming weighted coverage.
+Proposition 6(a) equates the universal large and sharp-large assertions;
+Conjecture 3IV has the asserted half coefficient on the selected set. This
+is a conditional universal equivalence, not a proof of either conjecture or
+of a weighted quadratic bonus.
+
+For pseudoforest pair support, assigning edges injectively to incident
+vertices is valid componentwise by the tree/unicyclic constructions. Pair
+co-coverage supplies each assigned root's edge contribution, proving the dual
+inequality on that support. For a pendant edge of weight $`w`$, the leaf
+root maximum equals $`w`$; deleting the edge reduces total edge weight and
+that maximum equally, while the other endpoint maximum cannot increase.
+The gap therefore cannot decrease. Isolated vertices contribute zero, and
+componentwise additivity implies a positive obstruction needs a component
+with more than one cycle. This is about the auxiliary pair graph only.
+
+For the abstract four-point family of all two-subsets, each rooted set covers
+only one other point. Equal pair weights give root-maxima sum four versus
+edge-weight sum six; normalizing the six weights gives gap $`1/3`$.
+The note explicitly does **not** realize this family as a digraph. No SQK
+counterexample or actual digraph obstruction follows.
+
+For every regular tournament of odd order $`m\ge5`$, the bridge measures
+have nonempty supports of independent complete pairs containing their roots.
+The king argument is valid for arbitrary regular tournaments, not just Paley
+examples. Same-part constraints follow from arcs. At an ordinary tournament
+root each triangle vertex is covered with probability at least $`2/3`$;
+at root $`a`$, excluding two choices leaves probability at least
+$`(m-3)/(2(m-2))\ge1/3`$, including the boundary $`m=5`$.
+The other triangle roots give tournament coverage $`(m+1)/(2m)`$.
+The two bridge arcs handle the special pairs involving $`a,t,s`$; the
+remaining special cross pairs have the stated probabilities one half or one.
+This exhausts all pairs. The proof does not require domination number greater
+than four; that extra condition belongs only to the deterministic obstruction.
+
+The extracted exact checker exited zero under Python 3.12.3. All **nine**
+finite graph LPs returned zero gap and directly checked rational rooted
+certificates. The abstract system returned gap **1/3**. The three explicit
+Paley bridge checks returned minimum cross sums **16/15, 39/38, 135/134**
+for orders 7, 19, 67, respectively, after checking completeness, independence,
+strong connectivity and all reciprocal pairs. No random screen or Lean audit
+was run. These finite certificates support, but do not substitute for, the
+all-parameter proof and leave the general dual inequality unproved.
