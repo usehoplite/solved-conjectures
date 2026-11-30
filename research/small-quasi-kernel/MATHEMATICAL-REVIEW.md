@@ -1,0 +1,214 @@
+# Independent mathematical review: Small Quasi-kernel checkpoints
+
+## Verdict and exact scope
+
+Reviewed 30 November 2026. **Accepted as supporting arguments only. The full
+Small Quasi-kernel conjecture remains unproved.** No mathematical defect was
+found in the specified reductions, obstruction arguments, or focused exact
+certificates. Acceptance is not a novelty claim, external refereeing, a Lean
+verification, or approval to publish a solved conjecture.
+
+The target concerns finite loopless source-free digraphs, allowing digons,
+with reachability **from** an independent selected set in at most two arcs.
+The empty graph is included. Minimum means cardinality-minimum. One-step
+closed coverage must not be confused with two-step completeness.
+
+Only this review file is changed. The earlier [Lean review](LEAN-REVIEW.md)
+remains separate: its endpoint is a definition, not a theorem proving SQK.
+No proof, verifier, Lean source, index, or PR is changed by this review.
+
+## Source identities and procedure
+
+Fetched the named branches and read the following exact objects, not their
+possibly newer tips. Paths below are relative to `research/small-quasi-kernel/`.
+All five revisions have the same root instructions as the review checkout;
+no nested instructions apply to these files.
+
+- Exchange, branch `hoplite/hyele-elea-e8a86aeb`, commit
+  `8ac551ca0906fe660031c94eef895b7f9124ac0b`:
+  `GLOBAL-EXCHANGE.md` and `exchange_probe.py`.
+- Structural, branch `hoplite/delphoi-f17c066a`, commits
+  `578ba3f991b7c63d419b0771b6d1446f7601c4b9` and
+  `c413ac0fbce00e7cf82a25f76cd09e7754675d81`:
+  `STRUCTURAL-INDUCTION.md` and `induction_probe.py`.
+  The latter adds the tight-frontier discussion and explicit checker mode;
+  the earlier default diagnostics are unchanged.
+- Weighted, branch `hoplite/syrakousai-570686e5`, commit
+  `0d1756e6cb8d4d427f7b08a1d106b4e2b6b904e9`:
+  `WEIGHTED-COVERAGE.md` and `weighted_probe.py`.
+- Reciprocal, branch `hoplite/laos-611037cb`, commit
+  `fe64e7d323e2bf475f287f6c1e3e724886c6547b`:
+  `RECIPROCAL-COVER.md` and `reciprocal_obstruction.py`.
+
+The review independently traced the universal arguments and the enumerators'
+independence, reachability, and completeness tests. Exact scripts were extracted
+with `git show` into temporary storage and run without edits. No random screens
+were run, and no finite pass was used to infer a universal positive assertion.
+
+The scope of [Ai–Gutin–Liu–Meng, arXiv:2610.23487v1](https://arxiv.org/html/2610.23487v1),
+Theorem 1.3 and Corollary 1.4, was also checked against the primary text:
+Theorem 1.3 assumes weighted coverage; the corollary equates universal small
+and large assertions. Neither establishes universal weighted half-coverage.
+This is a targeted theorem-scope check, not a new literature/novelty audit.
+
+## Argument-level findings
+
+### Exchange and sink costs
+
+In the triangle with private sink bundles, every complete quasi-kernel has
+exactly one core vertex. Choosing a core vertex forces all sinks at its
+predecessor, and no others are needed. This proves the minimum classification,
+including unequal multiplicities and the coverage tie-break. The selected
+sinks' sole adjacent parent gives the claimed Hall obstructions. Arbitrary
+directed comparability adds only the other core vertices, not other sinks.
+
+For bundle sizes $`(M,M,2)`$ and slack $`b\ge0`$, choosing $`M>b+2`$ makes the
+size-three optimum unique. Omitting either of its two selected sinks forces a
+new core choice and at least $`M+1>3+b`$ selected vertices. Thus even arbitrary
+simultaneous exchanges below that cap do not repair Hall. These examples have
+small quasi-kernels; they do not refute a lemma restricted to hypothetical
+counterexamples exceeding half order.
+
+The replacement criterion checks both independence and coverage of exactly
+the vertices lost from the retained set. The sink-extension identity is valid:
+restriction to the core is complete, every uncovered parent's sink is forced,
+and selecting exactly those sinks preserves independence. Its minimization
+must range over **all** core quasi-kernels. The four-vertex cost example
+correctly shows why restricting to minimum core sets would be invalid.
+
+### Structural induction and tight frontier
+
+The corrected lift removes seed vertices hit by the residual quasi-kernel.
+The deficit identities retain both cancellation and residual parity. Source
+cleanup is sound: a subsequently discarded isolate has an earlier predecessor
+that was deleted as an out-neighbor of a selected source, giving a two-arc
+path. It cannot have lost that predecessor through an earlier isolate or a
+selected source directly. The bookkeeping does not assume the initial
+residual is source-free.
+
+The Paley7 seed classification is exhaustive: a seed consists of leaves only,
+or one core vertex with leaves outside its own bundle. In the second case
+the surviving core is an in-neighbor triangle. The initial deficit is
+$`2k-2+\ell_-`$ and no later cleanup saving is available. The nonpositive
+budget fails for all nonempty seeds when $`k\ge2`$; the parity-aware claim is
+correctly restricted to even $`k\ge2`$.
+
+For a seed containing a core vertex, choosing residual root $`u`$ forces the
+boundary leaves and the leaves at its predecessor. Cancellation removes the
+original core vertex and selected leaves at $`u`$, leaving exact minimal
+root-conditioned cost $`4k+1+\ell_s`$. Thus every such lift costs at least
+$`4k+1`$, exceeding half order for $`k\ge6`$, whereas the actual optimum is
+$`3k+1`$. This stronger assertion deliberately excludes leaf-only seeds.
+
+For one new sink with parent $`p`$, restriction to the core gives
+
+```math
+\gamma(H_p)=\min\{\rho_p(H),\gamma(H)+1\}.
+```
+
+Omitting the sink requires covering its parent in one step; including it
+costs at least one beyond the core minimum. Conversely, a minimum core set
+that does not cover the parent can safely add the sink. Prescribed-parent
+coverage exists by ordinary quasi-kernel existence and the corrected lift,
+without a half-size guarantee.
+
+Consequently, for an even tight core of order $`2m`$, tight frontier at $`p`$
+is equivalent to the half-size bound on this specific one-sink extension.
+A failure would give a genuine SQK counterexample, not just an auxiliary
+obstruction. A sink-containing vertex-minimal counterexample must have odd
+order and a tight even core, with every sink predecessor violating tight
+frontier. Proving tight frontier alone would still leave sinkless minimal
+counterexamples. No circular use of SQK is accepted here.
+
+### Weighted coverage and reciprocal selectors
+
+Finite minimax applies to the finite family of complete quasi-kernels.
+Integer and real nonnegative weights are equivalent by rational approximation
+of a strict separator and clearing denominators. Extending an **already
+complete** set to a maximal independent set is safe; extending arbitrary
+independent sets is not being assumed. Minimum-cardinality support, uniform
+support, and two-set support fail exactly as described.
+
+The blowup certificate preserves zero-weight vertices by using bundle sizes
+$`(n+1)f(v)+1`$. Selected bundles project to an independent complete core set;
+covered blowup vertices lie in its closed-coverage bundles. The integer gap
+therefore survives the additive bundles, yielding strictly less than half
+coverage. This proves the asserted obstruction implication, not the absence
+of separators. Universal weighted coverage remains the missing assertion.
+
+For the triangle plus Paley19, completeness requires one vertex from each
+component, and regularity makes all 57 pairs complete. Reciprocity would
+force three tournament choices to dominate Paley19, contradicting its exact
+triple certificate. The universal-sink extension changes neither these pairs
+nor that contradiction. Uniform coverage still gives marginals $`2/3`$ and
+$`10/19`$. The mixed rooted certificate and its disjoint-union composition
+are valid; neither proves the universal mixed rooted assertion.
+
+### Strongly connected bridge and ordinary W composition
+
+In the bridge construction, every complete quasi-kernel must be a cross-part
+pair. Only $`\{b,t\}`$ can cover the whole triangle. For tournament labels
+outside the closed coverage of $`t`$, reciprocity forces coverage by one of
+the three triangle-labelled choices. Together with $`t`$ their tournament
+coordinates would be a dominating set of at most four. The extra covered
+vertex $`s`$ is already covered by $`t`$, so it creates no loophole.
+
+The affine normalization of Paley67 quadruples is legitimate: translate an
+arc tail to zero and divide by its square difference. The 2,080 normalized
+cases exclude every dominating four-set. The displayed five-set dominates.
+For this regular tournament all allowable cross-part pairs are complete,
+giving 199 sets on 70 vertices and minimum marginal $`100/199`$. Necessity
+of the pair form in the general proposition does not require every vertex
+of an arbitrary strongly connected tournament to be a king; sufficiency for
+all allowed pairs is used only for the regular explicit family. The regular
+odd-bundle blowups preserve the domination obstruction by projection.
+
+The source-component composition proves **ordinary W**, not rooted mixed
+reciprocity. Remove the entire source SCC and the chosen set's external
+out-neighbors. The union with a residual quasi-kernel is independent and
+complete. Each external vertex is covered certainly if removed, or with
+conditional probability at least one half if retained. Induction is valid
+because every strongly connected induced subgraph of each residual is also
+one of the original graph. Singleton SCCs and the empty residual cause no
+exception. The missing strongly connected W or mixed-rooted construction
+is not supplied by this composition lemma.
+
+## Executed exact evidence
+
+All commands below exited zero under Python 3.12.3, using the script at the
+specified source revision:
+
+- Exchange default: empty graph, six sink-family fixtures, and the weighted
+  penalty fixture; finite classifications cross-checked by a set-based
+  reachability definition independent of the bitset implementation.
+- Structural default at `c413ac0f`: 4,166 loopless digraphs through order four,
+  2,430 source-free instances, 40,053 valid lifts, and 15,289 cleanup lifts;
+  all 45,055 nonempty independent seeds at Paley7 bundle size two and 86,016
+  root-conditioned lifts. The 49-vertex checks are specified witnesses only,
+  not exhaustive enumeration of all seeds or subsets.
+- Structural `--tight-frontier`: 4,165 nonempty digraphs, 16,585 prescribed
+  vertices, and 1,356 obstructed minimum-set exchanges. It validates the
+  identity and exchange obstruction, **not** the unproved tight-frontier claim.
+- Weighted default: enumerator cross-check on 4,166 digraphs; all 969 Paley19
+  triples, with coverage histogram 57/513/399 at sizes 16/17/18; dominating
+  quadruple; all 57 complete pairs; universal-sink and exact rational mixed
+  rooted certificates. The small reciprocal-selector successes are not
+  positive universal evidence.
+- Reciprocal default: normalized Paley67 histogram
+  60/300/596/726/306/86/6 for one through seven common predecessors;
+  strong connectivity, orientation, all possible independent-set forms,
+  199 complete pairs, exceptional triangle coverage, and marginal 100/199.
+
+Reproduce by extracting each named script from its exact commit with
+`git show <commit>:research/small-quasi-kernel/<script>`, then invoking
+`python3 <extracted-script>`; add `--tight-frontier` for the second structural
+mode. Assertions must remain enabled. No sampled-search flags are needed.
+
+## Acceptance boundary
+
+The reductions and counterexamples to proposed stronger mechanisms pass this
+bounded independent review. Tight frontier, unrestricted weighted
+half-coverage, universal mixed rooted reciprocity, and the full SQK conclusion
+are **not proved**. There is no resulting full Lean theorem. Further work must
+discharge a genuine missing universal obligation rather than reuse finite
+screens, an LP formulation, or the cited conditional transfer as its proof.
