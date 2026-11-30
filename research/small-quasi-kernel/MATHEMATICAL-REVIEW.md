@@ -371,3 +371,110 @@ for orders 7, 19, 67, respectively, after checking completeness, independence,
 strong connectivity and all reciprocal pairs. No random screen or Lean audit
 was run. These finite certificates support, but do not substitute for, the
 all-parameter proof and leave the general dual inequality unproved.
+
+## Source-matched spanning and two mechanism obstructions
+
+Reviewed 30 November 2026. **All three checkpoints are accepted as support
+only; no mathematical defect was found. Full SQK remains unproved.** Exact
+source identities, fetched without changing the review branch, are:
+
+- `d2adc46725a3acdf4446e37f94d036ab703d425e`, reachable through
+  `hoplite/lamia-s1b4ccca`: `SPANNING-REPAIR.md` and
+  `functional_arc_obstruction.py`.
+- `7b5d581631699deb63cf52e3ccccc03d9106e86a` on
+  `hoplite/laos-611037cb`: `KERNEL-PERFECT-DUAL.md` and
+  `dual_support_barrier.py`.
+- `7ca4d54ec81b7c5ad99f9391e0a158b415d01852` on
+  `hoplite/hyele-elea-e8a86aeb`: `WEIGHTED-EXCHANGE.md`,
+  `weighted_exchange_probe.py`, and its imported `exchange_probe.py`.
+
+Paths are relative to the research directory of this review. All three root
+instruction files match the earlier reviewed policy, with no nested applicable
+instruction files. Only this review is changed; no Lean audit is rerun.
+
+### Spanning source match completed
+
+The committed spanning note matches the previously accepted construction and
+sparse-witness proof, and explicitly requires integer $`m\ge1`$. Thus the
+earlier source-availability limitation is now discharged. The converse
+correctly retains independence in the full graph, rather than inferring it
+from the sparse subgraph. The subset enumerator rejects either direction of
+an internal arc, includes zero-length reachability, and minimizes over all
+subsets; pruning sets at least as large as the best known candidate is safe.
+The exact script exited zero for $`m=1,2,3,4,5`$, returning original minima
+two and extended minima two, three, four, five, six. The first instance has
+no strict increase; the unbounded-increase assertion concerns the family as
+$`m`$ grows. These graphs satisfy SQK, and the sparse witness does not produce
+a small quasi-kernel of the original graph without an independent global
+choice. This receipt source-matches the proof, not a new literature audit of
+the note's historical remark about two disjoint quasi-kernels.
+
+### Designated kernel-perfect credits are not the actual dual
+
+The Lemma 14 direction conversion matches the primary source checked in the
+mixed-rooted review. Here KP explicitly means outward kernel-perfect; no
+reversal invariance of kernel-perfectness in general is assumed. The
+avoidance clause uses the paper's distance-one open neighborhood, excluding
+the designated set itself. The implication from designated coverage to
+actual rooted coverage proves only $`K_v\le M_v`$.
+
+A tournament is outward KP exactly when it is transitive: a directed triangle
+has no outward kernel, nontransitive tournaments contain such a triangle,
+and each nonempty transitive induced tournament has a dominating source.
+Every Paley7 out-neighborhood is a triangle, precluding a transitive four-set;
+the displayed transitive triple and translations establish the rooted maximum
+three. In the lexicographic power, representatives of occupied first-coordinate
+classes induce the projected tournament, so a transitive set occupies at most
+three classes; induction bounds each fiber. The product of the base triple
+attains $`3^k`$, and coordinate translations place it through every root.
+Regularity supplies kings and closed coverage $`(7^k+1)/2`$.
+
+Consequently unit pair weights give exactly $`K_v=3^k-1`$ but
+$`M_v=(7^k-1)/2`$. The designated-to-required ratio tends to zero while the
+actual dual is tight. Summing expected credits gives the same capacity bound
+for arbitrary root-dependent distributions on designated sets. This refutes
+only certificates that count those designated vertices, not use of extra
+output coverage, the avoidance property, deterministic reciprocity, or mixed
+reciprocity. These actual digraphs even have singleton quasi-kernels.
+
+The extracted checker exited zero: all 128 base subsets were tested by
+outward-kernel perfection and independently by acyclicity; every rooted
+maximum was two for designated credit and three for actual credit. Higher
+power ratios two-thirds, one-third, and 26/171 are explicitly formula
+calculations, not enumerations or evidence replacing the inductive proof.
+
+### Residual stationarity is weaker than global maximization
+
+The residual replacement is independent because no selected vertex points
+into the residual, and all reverse conflicts are deleted. Every old selected
+vertex stays one-step covered; its old out-neighbors remain two-step covered.
+The residual is covered internally. This proves completeness without a
+source-free assumption, including the empty case. The exact neighborhood
+set differences therefore give the stated weighted gain minus loss, with
+loss confined to the old covered-but-unselected boundary.
+
+In the cyclic-tournament attachment, all complete quasi-kernels are
+singletons and all residual quasi-kernels at the trap are tournament
+singletons. The initial closed coverage has weight $`2r+3`$ of total
+$`6r+5`$; each residual replacement gains $`2r+2`$ and loses $`2r+3`$.
+All such moves strictly decrease coverage by one, while the boundary choice
+$`\{b\}`$ covers all positive weight. Thus the trap is not a global
+maximizer, nor a weighted-coverage or SQK counterexample. No sequence of
+nondecreasing moves in the stated restricted family can leave it.
+
+Combining residual stationarity with a residual coverage fraction
+$`\theta`$ gives exactly
+$`c\ge(\theta W+w(Q))/(1+\theta)`$. In particular the conditional half
+premise yields a one-third bound, not one half. The residual tournaments have
+an unconditional half-covering distribution, and the trapped fractions
+approach one third, so this is a genuine obstruction to any larger universal
+constant from those assumptions alone. It leaves boundary-crossing or other
+global exchanges open; it says nothing against the desired bound for true
+global maximizers.
+
+The extracted exact checker exited zero for $`r=1,2,3,4`$, with trapped
+fractions 5/11, 7/17, 9/23, 11/29 and respectively 7, 11, 15, 19 checked
+lift identities. It enumerates every original and residual complete set in
+these fixtures, cross-checks set-based reachability, verifies rational residual
+marginals and the empty residual case. These finite checks supplement the
+all-parameter argument; they neither assume nor establish universal W.
