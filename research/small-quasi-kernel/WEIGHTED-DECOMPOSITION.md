@@ -153,8 +153,11 @@ assert that $`D[M]`$ is strongly connected.
 
 By vertex minimality, the weighted quotient (using weight $`w(M)`$ at m)
 and every fiber satisfy the sharp target. This application is to **all smaller
-weighted digraphs**, not just induced subgraphs of D: the quotient need not
-be such an induced subgraph. Section 3 gives a sharp quasi-kernel of D,
+weighted digraphs**, not just induced subgraphs with restricted original
+weights. Choosing one representative of M realizes the quotient as an induced
+subgraph up to isomorphism, by uniform adjacency, but its representative must
+receive the aggregated weight $`w(M)`$ rather than its original weight.
+Section 3 gives a sharp quasi-kernel of D,
 a contradiction. Therefore a minimal counterexample must be prime and
 strongly connected, contrary to the proposed hypothesis.
 
