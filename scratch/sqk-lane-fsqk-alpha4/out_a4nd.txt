@@ -1,0 +1,16 @@
+=== Dedicated SA for alpha(D)<=4 with 0 disjoint QKs (n=7..13) ===
+digons=0 n=7 found_nosmall=2574 min_disj(small==0)=2
+digons=0 n=8 found_nosmall=5411 min_disj(small==0)=2
+digons=0 n=9 found_nosmall=8599 min_disj(small==0)=2
+digons=0 n=10 found_nosmall=7424 min_disj(small==0)=2
+digons=0 n=11 found_nosmall=1346 min_disj(small==0)=2
+digons=0 n=12 found_nosmall=506 min_disj(small==0)=2
+digons=0 n=13 found_nosmall=1084 min_disj(small==0)=2
+digons=1 n=7 found_nosmall=1628 min_disj(small==0)=2
+digons=1 n=8 found_nosmall=3243 min_disj(small==0)=2
+digons=1 n=9 found_nosmall=1915 min_disj(small==0)=2
+digons=1 n=10 found_nosmall=4000 min_disj(small==0)=2
+digons=1 n=11 found_nosmall=246 min_disj(small==0)=4
+digons=1 n=12 found_nosmall=128 min_disj(small==0)=4
+digons=1 n=13 found_nosmall=0 min_disj(small==0)=-1
+Total 0-disj hits=0
