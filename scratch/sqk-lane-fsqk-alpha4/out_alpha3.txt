@@ -1,0 +1,23 @@
+=== PART 1: Lemma-3-guided SA for alpha(D)<=3 with 0 disjoint QKs ===
+digons=0 n=6 best_disj=1 min_qk_sz=2
+digons=0 n=7 best_disj=1 min_qk_sz=2
+digons=0 n=8 best_disj=1 min_qk_sz=2
+digons=0 n=9 best_disj=1 min_qk_sz=2
+digons=0 n=10 best_disj=1 min_qk_sz=2
+digons=0 n=11 best_disj=1 min_qk_sz=2
+digons=0 n=12 best_disj=2 min_qk_sz=1
+digons=1 n=6 best_disj=1 min_qk_sz=2
+digons=1 n=7 best_disj=1 min_qk_sz=2
+digons=1 n=8 best_disj=1 min_qk_sz=1
+digons=1 n=9 best_disj=1 min_qk_sz=1
+digons=1 n=10 best_disj=1 min_qk_sz=2
+digons=1 n=11 best_disj=1 min_qk_sz=1
+digons=1 n=12 best_disj=1 min_qk_sz=1
+Total Lemma-3 SA evals=504000 hits_alpha3=0
+
+=== PART 2: Unrestricted SA for 0-disjoint-QK sf digraphs (n=6..10) ===
+n=6 found_0disj=0 min_alpha=-1
+n=7 found_0disj=0 min_alpha=-1
+n=8 found_0disj=0 min_alpha=-1
+n=9 found_0disj=0 min_alpha=-1
+n=10 found_0disj=0 min_alpha=-1
