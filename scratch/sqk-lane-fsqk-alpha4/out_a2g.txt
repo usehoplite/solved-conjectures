@@ -1,0 +1,5 @@
+n9_0disj: |Q|=11  G1:(in=1/7, cov=3/7)  G2:(in=3/7, cov=4/7)  G3:(in=2/5, cov=8/15)
+n10_0disj: |Q|=9  G1:(in=1/7, cov=4/7)  G2:(in=1/7, cov=4/7)  G3:(in=1/7, cov=4/7)
+Random kl alpha=2 n=5 (tot=40): fail G1=9, G2=12, G3=12
+Random kl alpha=2 n=6 (tot=40): fail G1=16, G2=16, G3=16
+Random kl alpha=2 n=7 (tot=40): fail G1=21, G2=18, G3=17
