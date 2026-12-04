@@ -1,0 +1,5 @@
+n9_0disj Bipartisan p: [(0, Fraction(1, 7)), (1, Fraction(1, 7)), (2, Fraction(1, 7)), (5, Fraction(1, 7)), (6, Fraction(1, 7)), (7, Fraction(1, 7)), (8, Fraction(1, 7))] all_in_vext: True
+kl alpha=2 n=5 tot=80: fail_vext=2, nonedge_in_supp=14
+kl alpha=2 n=6 tot=80: fail_vext=2, nonedge_in_supp=17
+kl alpha=2 n=7 tot=80: fail_vext=2, nonedge_in_supp=26
+kl alpha=2 n=8 tot=80: fail_vext=8, nonedge_in_supp=32
