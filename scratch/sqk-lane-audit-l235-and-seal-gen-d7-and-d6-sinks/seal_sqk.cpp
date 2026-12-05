@@ -1,0 +1,561 @@
+#include <algorithm>
+#include <chrono>
+#include <cstdint>
+#include <cstring>
+#include <iostream>
+#include <string>
+#include <vector>
+
+using namespace std;
+
+static constexpr int INF = 1000000;
+
+struct Bucket {
+    int l, c, r, deg, q;
+};
+
+struct Config {
+    int Delta;
+    int e_parity;      // 1 = even, 0 = odd
+    bool oriented;     // true = no digons, false = arbitrary digons
+    bool allow_sinks;  // true = Single-Non-Sink-s1 Dichotomy (w_i may have deg=0; existential non-sink s1)
+    int d_min_nonsink; // minimum non-sink out-degree when allow_sinks is true (else 1)
+};
+
+struct PassResult {
+    int64_t raw_checked = 0;
+    int64_t pruned_nodes = 0;
+    int64_t survivors = 0;
+    int min_g = INF;
+    int min_S = INF;
+    double elapsed_sec = 0.0;
+};
+
+struct PackInfo {
+    int u_all;
+    int u_excl[9];
+};
+
+static inline PackInfo compute_packing(int d, int Delta, const int* c, const int* q, int m2, int sum_c) {
+    PackInfo info;
+    info.u_all = 0;
+    for (int k = 0; k < d; ++k) info.u_excl[k] = 0;
+
+    int pos_idx[9];
+    int npos = 0;
+    for (int i = 0; i < d; ++i) {
+        if (q[i] > 0) pos_idx[npos++] = i;
+    }
+    if (npos == 0) return info;
+
+    int total_masks = 1 << npos;
+    for (int mask = 1; mask < total_masks; ++mask) {
+        int sum_q = 0, c_I = 0, c_max = 0, sz = 0;
+        int orig_mask = 0;
+        for (int b = 0; b < npos; ++b) {
+            if (mask & (1 << b)) {
+                int i = pos_idx[b];
+                sum_q += q[i];
+                c_I += c[i];
+                if (c[i] > c_max) c_max = c[i];
+                sz++;
+                orig_mask |= (1 << i);
+            }
+        }
+        int c_bar = sum_c - c_I;
+        int m2_lb1 = c_max;
+        int m2_lb2 = (c_I + sz - 1) / sz;
+        int m2_lb3 = m2 - (c_bar / 2);
+        int m2_min = max({m2_lb1, m2_lb2, m2_lb3});
+        int overlap = c_I - m2_min;
+        if (overlap < 0) overlap = 0;
+        int val = sum_q - Delta * overlap;
+        if (val > info.u_all) info.u_all = val;
+        if (val > 0) {
+            for (int k = 0; k < d; ++k) {
+                if (!(orig_mask & (1 << k))) {
+                    if (val > info.u_excl[k]) info.u_excl[k] = val;
+                }
+            }
+        }
+    }
+    return info;
+}
+
+static bool check_s1_location(
+    const Config& cfg,
+    int d,
+    const int* g_cur,
+    const int* l,
+    const int* c,
+    int m2,
+    int sum_c,
+    int S_val,
+    const PackInfo& pack,
+    int loc_k,
+    int& out_g_lb
+) {
+    int gd = g_cur[d];
+    int e = cfg.e_parity;
+    int Delta = cfg.Delta;
+    int min_d1 = cfg.allow_sinks ? cfg.d_min_nonsink : 1;
+
+    bool any_feasible = false;
+    int best_g_lb = INF;
+
+    int full_mask = (1 << d) - 1;
+    int max_win_allowed = d;
+    if (cfg.oriented) {
+        if (loc_k >= 0) max_win_allowed = d - 1;
+        else max_win_allowed = d - 2;
+    }
+
+    for (int win_mask = 0; win_mask <= full_mask; ++win_mask) {
+        if (cfg.oriented && loc_k >= 0 && (win_mask & (1 << loc_k))) continue;
+        int w_in = __builtin_popcount(win_mask);
+        if (w_in > max_win_allowed) continue;
+
+        int l_win = 0, c_win = 0;
+        for (int j = 0; j < d; ++j) {
+            if (win_mask & (1 << j)) {
+                l_win += l[j];
+                c_win += c[j];
+            }
+        }
+        int sboth_max = l_win + min(m2, c_win / 2);
+        if (loc_k >= 0 && (win_mask & (1 << loc_k))) sboth_max -= 1;
+        if (sboth_max < 0) sboth_max = 0;
+
+        int rem_mask = full_mask ^ win_mask;
+
+        for (int beta = 0; beta <= 1; ++beta) {
+            int sv_iter_mask = (beta == 0) ? 0 : rem_mask;
+
+            for (int sv_mask = sv_iter_mask; ; sv_mask = (sv_mask - 1) & sv_iter_mask) {
+                int c_sv = __builtin_popcount(sv_mask);
+
+                int u_sv = 0;
+                if (sv_mask != 0) {
+                    int l_sv = 0, c_sv_sum = 0, c_sv_max = 0;
+                    for (int j = 0; j < d; ++j) {
+                        if (sv_mask & (1 << j)) {
+                            l_sv += l[j];
+                            c_sv_sum += c[j];
+                            if (c[j] > c_sv_max) c_sv_max = c[j];
+                        }
+                    }
+                    int c_sv_bar = sum_c - c_sv_sum;
+                    int m2_sv = max({c_sv_max, (c_sv_sum + c_sv - 1) / c_sv, m2 - (c_sv_bar / 2)});
+                    u_sv = l_sv + m2_sv;
+                    if (loc_k >= 0) {
+                        if (sv_mask & (1 << loc_k)) u_sv -= 1;
+                    } else {
+                        if (m2_sv > 0) u_sv -= 1;
+                    }
+                    if (u_sv < 0) u_sv = 0;
+                }
+
+                int d1_start = max(min_d1, beta + w_in);
+                for (int d1 = d1_start; d1 <= Delta; ++d1) {
+                    int gd1 = g_cur[d1];
+                    if (gd1 >= INF) continue;
+                    int w_out = d1 - beta - w_in;
+
+                    int u_lb = max(pack.u_all, w_out);
+                    if (loc_k >= 0) {
+                        int u_ex = pack.u_excl[loc_k] + w_out;
+                        if (u_ex > u_lb) u_lb = u_ex;
+                    }
+                    int g_ub = S_val - u_lb;
+                    if (g_ub < gd) continue;
+
+                    // Thm 1.1++ (unconditional): S_val >= d + gd1 + 2 + e + w_out - c_sv + b + u_sv
+                    int base_keep = d + gd1 + 2 + e - c_sv + u_sv;
+                    int b_hi = min(sboth_max, S_val - (base_keep + w_out));
+                    if (b_hi < 0) continue;
+
+                    // Thm 1.1-Keep: whenever b < b_thresh, S - U >= base_keep - b
+                    int b_thresh = d + gd + gd1 + 2 * w_out + e - 2;
+                    int b_lo = base_keep - g_ub;
+                    if (b_lo < 0) b_lo = 0;
+
+                    int b_req = min(b_thresh, b_lo);
+                    if (b_hi < b_req) continue;
+
+                    int this_g_lb = gd;
+                    if (b_hi < b_thresh) {
+                        int keep_lb = base_keep - b_hi;
+                        if (keep_lb > this_g_lb) this_g_lb = keep_lb;
+                    }
+                    any_feasible = true;
+                    if (this_g_lb < best_g_lb) best_g_lb = this_g_lb;
+                }
+
+                if (sv_mask == 0) break;
+            }
+        }
+    }
+
+    if (any_feasible) out_g_lb = best_g_lb;
+    return any_feasible;
+}
+
+static void evaluate_tuple(
+    const Config& cfg,
+    int d,
+    const int* g_cur,
+    const int* S_cur,
+    const Bucket* b,
+    int g_target,
+    PassResult& res
+) {
+    res.raw_checked++;
+    int l[9], c[9], q[9];
+    int sum_l = 0, sum_c = 0, max_c = 0;
+    for (int i = 0; i < d; ++i) {
+        l[i] = b[i].l;
+        c[i] = b[i].c;
+        q[i] = b[i].q;
+        sum_l += l[i];
+        sum_c += c[i];
+        if (c[i] > max_c) max_c = c[i];
+    }
+
+    int m2_lo = max_c;
+    int m2_hi = sum_c / 2;
+    if (m2_lo > m2_hi) return;
+
+    int gd = g_cur[d];
+    int Sd = S_cur[d];
+
+    for (int m2 = m2_lo; m2 <= m2_hi; ++m2) {
+        int S_val = sum_l + m2;
+        if (S_val < Sd) continue;
+
+        PackInfo pack = compute_packing(d, cfg.Delta, c, q, m2, sum_c);
+        if (S_val - pack.u_all < gd) continue;
+
+        if (!cfg.allow_sinks) {
+            bool all_ok = true;
+            int tuple_g_lb = gd;
+            for (int k = 0; k < d; ++k) {
+                if (l[k] == 0) continue;
+                if (k > 0 && b[k].l == b[k-1].l && b[k].c == b[k-1].c && b[k].r == b[k-1].r) continue;
+                int g_lb = gd;
+                if (!check_s1_location(cfg, d, g_cur, l, c, m2, sum_c, S_val, pack, k, g_lb)) {
+                    all_ok = false;
+                    break;
+                }
+                if (g_lb > tuple_g_lb) tuple_g_lb = g_lb;
+                if (tuple_g_lb > S_val - pack.u_all) {
+                    all_ok = false;
+                    break;
+                }
+                if (g_target < INF && tuple_g_lb > g_target) {
+                    all_ok = false;
+                    break;
+                }
+            }
+            if (!all_ok) continue;
+
+            if (m2 > 0) {
+                int g_lb = gd;
+                if (!check_s1_location(cfg, d, g_cur, l, c, m2, sum_c, S_val, pack, -1, g_lb)) {
+                    continue;
+                }
+                if (g_lb > tuple_g_lb) tuple_g_lb = g_lb;
+                if (tuple_g_lb > S_val - pack.u_all) continue;
+                if (g_target < INF && tuple_g_lb > g_target) continue;
+            }
+
+            res.survivors++;
+            if (tuple_g_lb < res.min_g) res.min_g = tuple_g_lb;
+            if (S_val < res.min_S) res.min_S = S_val;
+        } else {
+            bool any_ok = false;
+            int tuple_g_lb = INF;
+            for (int k = 0; k < d; ++k) {
+                if (l[k] == 0) continue;
+                if (k > 0 && b[k].l == b[k-1].l && b[k].c == b[k-1].c && b[k].r == b[k-1].r) continue;
+                int g_lb = gd;
+                if (check_s1_location(cfg, d, g_cur, l, c, m2, sum_c, S_val, pack, k, g_lb)) {
+                    if (g_lb <= S_val - pack.u_all) {
+                        any_ok = true;
+                        if (g_lb < tuple_g_lb) tuple_g_lb = g_lb;
+                    }
+                }
+            }
+            if (m2 > 0) {
+                int g_lb = gd;
+                if (check_s1_location(cfg, d, g_cur, l, c, m2, sum_c, S_val, pack, -1, g_lb)) {
+                    if (g_lb <= S_val - pack.u_all) {
+                        any_ok = true;
+                        if (g_lb < tuple_g_lb) tuple_g_lb = g_lb;
+                    }
+                }
+            }
+            if (!any_ok) continue;
+            if (g_target < INF && tuple_g_lb > g_target) continue;
+
+            res.survivors++;
+            if (tuple_g_lb < res.min_g) res.min_g = tuple_g_lb;
+            if (S_val < res.min_S) res.min_S = S_val;
+        }
+    }
+}
+
+static vector<Bucket> build_buckets(const Config& cfg, const int* g_cur, const int* S_cur) {
+    vector<Bucket> v;
+    int Delta = cfg.Delta;
+    if (cfg.allow_sinks) {
+        v.push_back({0, 0, 0, 0, 0});
+    }
+    int min_deg = cfg.allow_sinks ? cfg.d_min_nonsink : 1;
+    for (int deg = min_deg; deg <= Delta; ++deg) {
+        if (g_cur[deg] >= INF) continue;
+        for (int l = 0; l <= deg; ++l) {
+            for (int c = 0; c <= deg - l; ++c) {
+                int r = deg - l - c;
+                int q = max(0, S_cur[deg] - 1 - r * Delta);
+                v.push_back({l, c, r, deg, q});
+            }
+        }
+    }
+    sort(v.begin(), v.end(), [](const Bucket& a, const Bucket& b) {
+        int sa = 2 * a.l + a.c;
+        int sb = 2 * b.l + b.c;
+        if (sa != sb) return sa > sb;
+        if (a.q != b.q) return a.q < b.q;
+        if (a.l != b.l) return a.l > b.l;
+        if (a.c != b.c) return a.c > b.c;
+        return a.r < b.r;
+    });
+    return v;
+}
+
+static PassResult run_degree_pass(
+    const Config& cfg,
+    int d,
+    const int* g_cur,
+    const int* S_cur,
+    bool use_pruning,
+    int g_target = INF
+) {
+    auto t0 = chrono::steady_clock::now();
+    PassResult res;
+    vector<Bucket> alphabet = build_buckets(cfg, g_cur, S_cur);
+    int A = (int)alphabet.size();
+    if (A == 0) return res;
+
+    vector<int> max_2l_c(A + 1, 0);
+    vector<int> max_c_suf(A + 1, 0);
+    for (int i = A - 1; i >= 0; --i) {
+        max_2l_c[i] = max(max_2l_c[i + 1], 2 * alphabet[i].l + alphabet[i].c);
+        max_c_suf[i] = max(max_c_suf[i + 1], alphabet[i].c);
+    }
+
+    int Sd = S_cur[d];
+    int gd = g_cur[d];
+    Bucket cur[9];
+
+    auto dfs = [&](auto&& self, int pos, int start_idx, int cur_l, int cur_c, int cur_max_c, int cur_max_q) -> void {
+        if (pos == d) {
+            evaluate_tuple(cfg, d, g_cur, S_cur, cur, g_target, res);
+            return;
+        }
+        int rem = d - pos;
+        if (use_pruning) {
+            int max_2S = 2 * cur_l + cur_c + rem * max_2l_c[start_idx];
+            int max_S = max_2S / 2;
+            if (max_S < Sd) {
+                res.pruned_nodes++;
+                return;
+            }
+            if (max_S - cur_max_q < gd) {
+                res.pruned_nodes++;
+                return;
+            }
+            if (cur_c + rem * max_c_suf[start_idx] < 2 * cur_max_c) {
+                res.pruned_nodes++;
+                return;
+            }
+        }
+        for (int idx = start_idx; idx < A; ++idx) {
+            if (use_pruning) {
+                int max_2S_here = 2 * cur_l + cur_c + rem * max_2l_c[idx];
+                int max_S_here = max_2S_here / 2;
+                if (max_S_here < Sd || max_S_here - cur_max_q < gd) {
+                    res.pruned_nodes++;
+                    break;
+                }
+            }
+            cur[pos] = alphabet[idx];
+            self(self, pos + 1, idx,
+                 cur_l + alphabet[idx].l,
+                 cur_c + alphabet[idx].c,
+                 max(cur_max_c, alphabet[idx].c),
+                 max(cur_max_q, alphabet[idx].q));
+        }
+    };
+
+    dfs(dfs, 0, 0, 0, 0, 0, 0);
+    auto t1 = chrono::steady_clock::now();
+    res.elapsed_sec = chrono::duration<double>(t1 - t0).count();
+    return res;
+}
+
+static void run_kleene(const string& label, Config cfg, int max_d_run = -1, bool witness_d_top = false) {
+    if (max_d_run < 0) max_d_run = cfg.Delta;
+    cout << "=== " << label << " (Delta=" << cfg.Delta
+         << ", e=" << cfg.e_parity
+         << ", ori=" << (cfg.oriented ? 1 : 0)
+         << ", sinks=" << (cfg.allow_sinks ? 1 : 0)
+         << ", dmin=" << cfg.d_min_nonsink << ") ===\n";
+
+    int g[10], Smin[10];
+    for (int d = 0; d <= 9; ++d) { g[d] = INF; Smin[d] = INF; }
+    int d_start = cfg.allow_sinks ? cfg.d_min_nonsink : 1;
+    for (int d = d_start; d <= cfg.Delta; ++d) {
+        g[d] = d + 2 + cfg.e_parity;
+        Smin[d] = d + 2 + cfg.e_parity;
+    }
+
+    auto iterate_up_to = [&](int top_d, int max_iters) {
+        for (int it = 1; it <= max_iters; ++it) {
+            bool changed = false;
+            int g_next[10], S_next[10];
+            memcpy(g_next, g, sizeof(g));
+            memcpy(S_next, Smin, sizeof(Smin));
+
+            cout << "  Iter " << it << " (top_d=" << top_d << ") g=[";
+            for (int d = 1; d <= cfg.Delta; ++d) cout << (d>1?",":"") << (g[d]>=INF?-1:g[d]);
+            cout << "] S=[";
+            for (int d = 1; d <= cfg.Delta; ++d) cout << (d>1?",":"") << (Smin[d]>=INF?-1:Smin[d]);
+            cout << "]\n";
+
+            for (int d = d_start; d <= top_d; ++d) {
+                if (g[d] >= INF) continue;
+                PassResult r = run_degree_pass(cfg, d, g, Smin, true, INF);
+                cout << "    d=" << d << ": raw=" << r.raw_checked
+                     << " pruned=" << r.pruned_nodes
+                     << " surv=" << r.survivors
+                     << " new_g=" << (r.min_g>=INF?-1:r.min_g)
+                     << " new_S=" << (r.min_S>=INF?-1:r.min_S)
+                     << " (" << r.elapsed_sec << "s)\n" << flush;
+                if (r.survivors == 0) {
+                    if (g_next[d] < INF) { g_next[d] = INF; S_next[d] = INF; changed = true; }
+                } else {
+                    if (r.min_g > g_next[d]) { g_next[d] = r.min_g; changed = true; }
+                    if (r.min_S > S_next[d]) { S_next[d] = r.min_S; changed = true; }
+                }
+            }
+            memcpy(g, g_next, sizeof(g));
+            memcpy(Smin, S_next, sizeof(Smin));
+            if (!changed) break;
+        }
+    };
+
+    if (cfg.Delta >= 7 && max_d_run >= cfg.Delta) {
+        iterate_up_to(cfg.Delta - 1, 20);
+        if (witness_d_top && g[cfg.Delta] < INF) {
+            int gt = g[cfg.Delta];
+            PassResult rw = run_degree_pass(cfg, cfg.Delta, g, Smin, true, gt);
+            cout << "  Witness check d=" << cfg.Delta << " g<=" << gt
+                 << ": raw=" << rw.raw_checked << " surv=" << rw.survivors
+                 << " (" << rw.elapsed_sec << "s)\n" << flush;
+            if (rw.survivors == 0) {
+                g[cfg.Delta] = gt + 1;
+                if (Smin[cfg.Delta] < g[cfg.Delta]) Smin[cfg.Delta] = g[cfg.Delta];
+                iterate_up_to(cfg.Delta - 1, 20);
+            }
+        }
+        iterate_up_to(cfg.Delta, 20);
+    } else {
+        iterate_up_to(max_d_run, 20);
+    }
+
+    bool all_closed = true;
+    int delta_min_out = INF;
+    for (int d = d_start; d <= cfg.Delta; ++d) {
+        if (g[d] < INF) {
+            all_closed = false;
+            if (d < delta_min_out) delta_min_out = d;
+        }
+    }
+    if (all_closed) {
+        cout << "  => RESULT: ALL DEGREES CLOSED TO 0! 100% SEALED!\n\n";
+    } else if (cfg.allow_sinks && g[cfg.d_min_nonsink] >= INF) {
+        cout << "  => RESULT: d_min=" << cfg.d_min_nonsink << " CLOSED TO 0! SEALED!\n\n";
+    } else {
+        cout << "  => RESULT: OPEN (min surviving d=" << delta_min_out << ")\n\n";
+    }
+}
+
+static int run_diff_test() {
+    cout << "=== DIFFERENTIAL PRUNING SOUNDNESS TEST (Brute Force vs Fast BnB) ===\n";
+    struct TestCase {
+        string name;
+        Config cfg;
+        int d;
+        int dmin_open;
+    };
+    vector<TestCase> cases = {
+        {"Even Ori D<=7 d=3 dmin=2", {7, 1, true, false, 1}, 3, 2},
+        {"Even Gen D<=7 d=3 dmin=2", {7, 1, false, false, 1}, 3, 2},
+        {"Even Ori D<=7 d=4 dmin=3", {7, 1, true, false, 1}, 4, 3},
+        {"Even Gen D<=7 d=4 dmin=4", {7, 1, false, false, 1}, 4, 4},
+        {"Odd SF Ori D<=7 d=4 dmin=3", {7, 0, true, false, 1}, 4, 3},
+        {"Odd SF Gen D<=7 d=4 dmin=4", {7, 0, false, false, 1}, 4, 4},
+        {"Odd Gen Sink D<=6 d=4 dmin=3", {6, 0, false, true, 3}, 4, 3},
+    };
+    int fails = 0;
+    for (auto& tc : cases) {
+        int g[10], Smin[10];
+        for (int k = 0; k <= 9; ++k) { g[k] = INF; Smin[k] = INF; }
+        for (int k = tc.dmin_open; k <= tc.cfg.Delta; ++k) {
+            g[k] = k + 2 + tc.cfg.e_parity;
+            Smin[k] = k + 2 + tc.cfg.e_parity;
+        }
+        PassResult fast = run_degree_pass(tc.cfg, tc.d, g, Smin, true, INF);
+        PassResult brute = run_degree_pass(tc.cfg, tc.d, g, Smin, false, INF);
+        bool ok = (fast.survivors == brute.survivors && fast.min_g == brute.min_g && fast.min_S == brute.min_S);
+        cout << "  " << tc.name << ": fast=(surv=" << fast.survivors
+             << ", g=" << (fast.min_g>=INF?-1:fast.min_g)
+             << ", S=" << (fast.min_S>=INF?-1:fast.min_S) << ") brute=(surv="
+             << brute.survivors << ", g=" << (brute.min_g>=INF?-1:brute.min_g)
+             << ", S=" << (brute.min_S>=INF?-1:brute.min_S) << ") -> "
+             << (ok ? "EXACT MATCH" : "MISMATCH!") << "\n";
+        if (!ok) fails++;
+    }
+    return fails;
+}
+
+int main(int argc, char** argv) {
+    string mode = (argc > 1) ? argv[1] : "all";
+    if (mode == "diff" || mode == "all") {
+        int f = run_diff_test();
+        if (f > 0) return 1;
+    }
+    if (mode == "l235" || mode == "all") {
+        run_kleene("Even-Order Oriented Delta<=7", {7, 1, true, false, 1});
+        run_kleene("Even-Order GENERAL Delta<=7 (Arbitrary Digons)", {7, 1, false, false, 1});
+        run_kleene("Odd-Order SF Oriented Delta<=7", {7, 0, true, false, 1}, -1, true);
+        for (int dmin = 1; dmin <= 6; ++dmin) {
+            run_kleene("Odd-Order Gen Delta<=6 Single-Non-Sink-s1 dmin=" + to_string(dmin),
+                       {6, 0, false, true, dmin}, dmin);
+        }
+    }
+    if (mode == "odd_gen_d7" || mode == "all") {
+        run_kleene("TARGET 2.1: Odd-Order SF GENERAL Delta<=7 (ARBITRARY DIGONS)",
+                   {7, 0, false, false, 1}, -1, true);
+    }
+    if (mode == "even_d8") {
+        run_kleene("TARGET 2.2a: Even-Order Oriented Delta<=8 (d<=6 probe)",
+                   {8, 1, true, false, 1}, 6);
+        run_kleene("TARGET 2.2b: Even-Order Oriented Delta<=8 (d<=7 probe)",
+                   {8, 1, true, false, 1}, 7);
+        run_kleene("TARGET 2.2c: Even-Order GENERAL Delta<=8 (d<=6 probe)",
+                   {8, 1, false, false, 1}, 6);
+    }
+    return 0;
+}
